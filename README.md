@@ -267,6 +267,109 @@ cat ~/.ssh/id_ed25519.pub
 
 > Apos o `gh auth login`, ambos os protocolos funcionam. SSH e o padrao recomendado — nao pede senha em push/pull.
 
+## 🛰️ Acesso remoto entre máquinas (Tailscale + SSH)
+
+Para abrir o terminal de uma máquina na outra, de qualquer rede e sem abrir porta no roteador. Cada peça faz uma coisa:
+
+| Peça | O que faz |
+|------|-----------|
+| **Tailscale** | Liga as máquinas numa rede privada e dá um IP fixo a cada uma |
+| **SSH** | Abre o terminal da outra máquina, por esse IP |
+| **tmux** | Mantém o terminal rodando lá, mesmo se a conexão cair |
+
+> Ainda não é um módulo do instalador: os passos abaixo são manuais.
+
+### 1. Tailscale (em todas as máquinas, com a mesma conta)
+
+```bash
+# Linux (o --ssh liga o servidor SSH do próprio Tailscale)
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --ssh
+
+# macOS (depois abra o app, aprove a extensão de rede e faça login)
+brew install --cask tailscale-app
+
+# Windows, no PowerShell (depois abra o app e faça login)
+winget install Tailscale.Tailscale
+```
+
+### 2. Liberar a entrada
+
+No Linux, o `--ssh` do passo 1 já resolve.
+
+#### macOS
+
+O app do Tailscale para macOS não traz o servidor SSH, então o Mac usa o do sistema: **Ajustes do Sistema → Geral → Compartilhamento → Sessão Remota**, permitindo só o seu usuário.
+
+Para entrar no Mac sem digitar a senha, rode uma vez na outra máquina:
+
+```bash
+ssh-copy-id usuario@IP_DO_MAC
+```
+
+#### Windows
+
+O Tailscale também não traz o servidor SSH para Windows, então use o OpenSSH da Microsoft. No PowerShell **como administrador**:
+
+```powershell
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+```
+
+O tmux não roda direto no Windows: precisa do WSL, com o tmux instalado dentro dele (`sudo apt install tmux`, no Ubuntu).
+
+- **Usuário:** o que aparece depois da `\` no comando `whoami`.
+- **Senha:** a da conta do Windows, não o PIN.
+
+### 3. Atalhos
+
+O IP de cada máquina sai com `tailscale ip -4` no Linux e no Windows, e no menu do Tailscale no macOS. Os atalhos vão em `local/zsh/local.zsh`, que fica fora do git:
+
+```bash
+# No Mac, para entrar no Linux
+alias myNotebook="ssh -t usuario@IP_DO_LINUX 'tmux new -A -s trabalho'"
+
+# No Linux, para entrar no Mac (caminho completo: o SSH não carrega o PATH do Homebrew)
+alias myWorkMac="ssh -t usuario@IP_DO_MAC '/opt/homebrew/bin/tmux new -A -s trabalho'"
+
+# No Mac ou no Linux, para entrar no WSL do Windows
+alias myWindowsPC="ssh -t usuario@IP_DO_WINDOWS 'wsl --cd ~ -- tmux new -A -s trabalho'"
+
+# Ou só no terminal do Windows, sem WSL e sem tmux
+alias myWindowsCmd="ssh usuario@IP_DO_WINDOWS"
+```
+
+> Os atalhos do Windows ainda não foram testados. Confira principalmente se a sessão do tmux continua viva depois de desconectar: o Windows pode encerrar o WSL junto com o SSH.
+
+`trabalho` é só o nome da sessão do tmux, e pode ser qualquer um. O `-A` volta para a sessão se ela já existir, ou cria uma nova se não existir.
+
+### 4. Uso no dia a dia
+
+```bash
+myNotebook                    # 1. no Mac: entra no Linux, na sessão "trabalho"
+cd ~/Workspaces/meu-projeto   # 2. daqui em diante, tudo roda no Linux
+claude --resume               # 3. escolhe uma conversa salva dessa pasta
+                              # 4. Ctrl+B, solta, D: sai e deixa tudo rodando
+myNotebook                    # 5. mais tarde: volta para onde estava
+```
+
+| Quero | Como |
+|-------|------|
+| Sair e deixar rodando | `Ctrl+B`, solta, `D` |
+| Encerrar a sessão de vez | `exit` em cada terminal aberto nela |
+| Ver as sessões abertas | `tmux ls`, dentro da máquina |
+| Ter outra sessão separada | outro atalho, trocando `trabalho` por outro nome |
+
+### Se não conectar
+
+| Sintoma | Causa provável |
+|---------|----------------|
+| `Operation timed out` | Destino desligado ou suspenso, Tailscale desconectado em um dos lados, ou firewall do Windows bloqueando a porta 22 |
+| `Connection refused` | SSH desligado no destino (no Mac, a Sessão Remota; no Windows, o serviço `sshd`) |
+| Link do Tailscale no terminal | Confirmação de identidade: abra no navegador e aprove |
+| `tmux: command not found` no Mac | Faltou o caminho completo, `/opt/homebrew/bin/tmux` |
+
 ## 🌐 Flags Wayland (browsers + Electron)
 
 Em Wayland, o modulo `browsers` configura automaticamente:
