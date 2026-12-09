@@ -38,6 +38,7 @@ COSMIC_TERMINAL="" COSMIC_BROWSER="" COSMIC_WEBAPPBROWSER="" COSMIC_FILEMANAGER=
 COSMIC_EDITOR="" COSMIC_BROWSER_FLAGS=""
 AERO_TERMINAL="" AERO_BROWSER="" AERO_EDITOR="" AERO_FILEMANAGER=""
 WIN_TERMINAL="" WIN_BROWSER="" WIN_EDITOR="" WIN_FILEMANAGER=""
+SKHD_TERMINAL="" SKHD_BROWSER="" SKHD_EDITOR=""
 
 while IFS= read -r line; do
   [[ "$line" =~ ^[[:space:]]*# ]] && continue
@@ -63,6 +64,9 @@ while IFS= read -r line; do
     WIN_BROWSER=*) WIN_BROWSER="${line#*=}" ;;
     WIN_EDITOR=*) WIN_EDITOR="${line#*=}" ;;
     WIN_FILEMANAGER=*) WIN_FILEMANAGER="${line#*=}" ;;
+    SKHD_TERMINAL=*) SKHD_TERMINAL="${line#*=}" ;;
+    SKHD_BROWSER=*) SKHD_BROWSER="${line#*=}" ;;
+    SKHD_EDITOR=*) SKHD_EDITOR="${line#*=}" ;;
   esac
 done < "$VARS_FILE"
 
@@ -103,6 +107,14 @@ expand_win_vars() {
   text="${text//\$WIN_BROWSER/$WIN_BROWSER}"
   text="${text//\$WIN_EDITOR/$WIN_EDITOR}"
   text="${text//\$WIN_FILEMANAGER/$WIN_FILEMANAGER}"
+  echo "$text"
+}
+
+expand_skhd_vars() {
+  local text="$1"
+  text="${text//\$SKHD_TERMINAL/$SKHD_TERMINAL}"
+  text="${text//\$SKHD_BROWSER/$SKHD_BROWSER}"
+  text="${text//\$SKHD_EDITOR/$SKHD_EDITOR}"
   echo "$text"
 }
 
@@ -799,6 +811,99 @@ HEADER
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Gerar skhd config (macOS sem tiling WM)
+# ─────────────────────────────────────────────────────────────────────────────
+
+mods_to_skhd() {
+  local result="$1"
+  result="${result//Super/cmd}"
+  result="${result//Ctrl/ctrl}"
+  result="${result//Shift/shift}"
+  result="${result//Alt/alt}"
+  result=$(echo "$result" | sed 's/+/ + /g' | tr '[:upper:]' '[:lower:]')
+  echo "$result"
+}
+
+key_to_skhd() {
+  local key="$1"
+  case "$key" in
+    Return) echo "return" ;;
+    Escape) echo "escape" ;;
+    Print|NONE) echo "" ;;
+    slash) echo "0x2C" ;;
+    space) echo "space" ;;
+    comma) echo "0x2B" ;;
+    period) echo "0x2F" ;;
+    Left) echo "left" ;;
+    Right) echo "right" ;;
+    Up) echo "up" ;;
+    Down) echo "down" ;;
+    *) echo "$key" | tr '[:upper:]' '[:lower:]' ;;
+  esac
+}
+
+generate_skhd() {
+  local output="$GENERATED_DIR/skhdrc"
+  local count=0
+
+  cat > "$output" << 'HEADER'
+# ═══════════════════════════════════════════════════════════════════════════════
+# SKHD CONFIG - GERADO AUTOMATICAMENTE
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# NÃO EDITE AQUI! Edite keybinds/keybinds.conf e keybinds/vars.conf
+# Depois rode: ./keybinds/generate.sh
+#
+# Alternativa leve ao AeroSpace para macOS: so atalhos de teclado,
+# sem tiling de janelas. Instala com: brew install koekeishiya/formulae/skhd
+#
+# Docs: https://github.com/koekeishiya/skhd
+# ═══════════════════════════════════════════════════════════════════════════════
+
+HEADER
+
+  while IFS= read -r line; do
+    [[ "$line" =~ ^[[:space:]]*# ]] && continue
+    [[ -z "$line" ]] && continue
+
+    local safe_line="${line//\\|/__PIPE__}"
+
+    local tipo mods key desc cmd_skhd
+    tipo=$(echo "$safe_line" | cut -d'|' -f1 | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    mods=$(echo "$safe_line" | cut -d'|' -f2 | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    key=$(echo "$safe_line" | cut -d'|' -f3 | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    desc=$(echo "$safe_line" | cut -d'|' -f4 | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    cmd_skhd=$(echo "$safe_line" | cut -d'|' -f9 | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    cmd_skhd="${cmd_skhd//__PIPE__/|}"
+
+    [[ "$tipo" != "BOTH" && "$tipo" != "SKHD" ]] && continue
+    [[ -z "$cmd_skhd" ]] && continue
+
+    cmd_skhd=$(expand_skhd_vars "$cmd_skhd")
+
+    local skhd_mods skhd_key
+    skhd_mods=$(mods_to_skhd "$mods")
+    skhd_key=$(key_to_skhd "$key")
+
+    [[ -z "$skhd_key" ]] && continue
+
+    local binding
+    if [ -n "$skhd_mods" ]; then
+      binding="${skhd_mods} - ${skhd_key}"
+    else
+      binding="${skhd_key}"
+    fi
+
+    echo "# $desc" >> "$output"
+    echo "$binding : $cmd_skhd" >> "$output"
+    echo "" >> "$output"
+    count=$((count + 1))
+  done < "$SOURCE"
+
+  echo -e "  ${GREEN}✓${NC} skhd/skhdrc (${count} keybinds)"
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -811,10 +916,12 @@ generate_cosmic
 generate_aerospace
 generate_macos_hotkeys
 generate_glazewm
+generate_skhd
 
 echo ""
 echo -e "  ${CYAN}+${NC} Hyprland/COSMIC: keybinds/generated/"
 echo -e "  ${CYAN}+${NC} AeroSpace: aerospace/aerospace.toml"
 echo -e "  ${CYAN}+${NC} macOS nativos: macos/symbolichotkeys.sh"
 echo -e "  ${CYAN}+${NC} GlazeWM: glazewm/config.yaml"
+echo -e "  ${CYAN}+${NC} skhd: keybinds/generated/skhdrc"
 echo -e "  ${CYAN}+${NC} Variaveis: keybinds/vars.conf"

@@ -514,6 +514,63 @@ async function setupKitty() {
 }
 
 // ---------------------------------------------------------------------------
+// Ghostty: configuracao local interativa (macOS, primeira instalacao)
+// ---------------------------------------------------------------------------
+
+async function configureGhosttyLocal(localConf: string) {
+  log.add("Configurando preferencias locais do Ghostty...");
+
+  const titlebar = await select({
+    message: "Estilo da barra de titulo do Ghostty:",
+    choices: [
+      {
+        name: "Tabs (barra fina, permite arrastar janela entre desktops)",
+        value: "tabs",
+      },
+      {
+        name: "Nenhuma (sem barra — visual limpo, mas nao arrasta)",
+        value: "none",
+      },
+      {
+        name: "Padrao do macOS (barra completa com botoes)",
+        value: "native",
+      },
+    ],
+  });
+
+  const opacity = await select({
+    message: "Transparencia do terminal:",
+    choices: [
+      { name: "Leve (0.85)", value: "0.85" },
+      { name: "Media (0.75)", value: "0.75" },
+      { name: "Forte (0.65)", value: "0.65" },
+      { name: "Sem transparencia (1.0)", value: "1" },
+    ],
+  });
+
+  const lines: string[] = ["# Local overrides (gerado pelo installer, nao vai pro git)"];
+
+  if (titlebar === "tabs") {
+    lines.push("macos-titlebar-style = tabs");
+  } else if (titlebar === "none") {
+    // macos.conf ja tem window-decoration = none, nada a sobrescrever
+  } else {
+    lines.push("macos-titlebar-style = native");
+  }
+
+  if (opacity !== "0.85") {
+    lines.push(`background-opacity = ${opacity}`);
+  }
+
+  if (lines.length > 1) {
+    await Bun.write(localConf, lines.join("\n") + "\n");
+    log.ok("~/.config/ghostty/local.conf gerado com suas preferencias");
+  } else {
+    log.ok("Ghostty: usando config padrao (sem overrides locais)");
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Ghostty terminal
 // ---------------------------------------------------------------------------
 
@@ -611,11 +668,18 @@ async function setupGhostty() {
       break;
   }
 
-  // Local override
+  // Local override — se ja existe (manual ou de instalacao anterior), preserva
+  const localConf = `${HOME}/.config/ghostty/local.conf`;
   const localGhostty = `${DOTFILES_DIR}/local/ghostty/config.ghostty`;
+
   if (existsSync(localGhostty)) {
-    await symlink(localGhostty, `${HOME}/.config/ghostty/local.conf`);
+    await symlink(localGhostty, localConf);
     log.ok("~/.config/ghostty/local.conf -> local override");
+  } else if (!existsSync(localConf) && isMacos()) {
+    // Primeira instalacao no macOS: configura preferencias locais
+    await configureGhosttyLocal(localConf);
+  } else if (existsSync(localConf)) {
+    log.ok("~/.config/ghostty/local.conf ja existe (preservado)");
   }
 
   tracker.configured("ghostty configs");
@@ -694,80 +758,6 @@ export async function changeDefaultTerminal() {
   log.ok(`Terminal padrao: ${chosen}`);
 }
 
-// ---------------------------------------------------------------------------
-// AeroSpace tiling WM (macOS)
-// ---------------------------------------------------------------------------
-
-async function setupAeroSpace() {
-  if (!isMacos()) return;
-
-  log.title("aerospace", "AeroSpace");
-
-  if (!existsSync("/Applications/AeroSpace.app")) {
-    log.add("Instalando AeroSpace via Homebrew...");
-    await $`brew install --cask nikitabobko/tap/aerospace`.nothrow();
-
-    if (existsSync("/Applications/AeroSpace.app")) {
-      log.ok("AeroSpace instalado");
-      tracker.installed("AeroSpace");
-    } else {
-      log.warn("Falha ao instalar AeroSpace");
-      tracker.warning("AeroSpace");
-      return;
-    }
-  } else {
-    log.ok("AeroSpace ja instalado");
-    tracker.skipped("AeroSpace");
-  }
-
-  // Gera keybinds a partir da fonte unica (keybinds.conf)
-  log.add("Gerando keybinds AeroSpace...");
-  await $`bash ${DOTFILES_DIR}/keybinds/generate.sh`.nothrow();
-
-  // Symlink config gerada
-  const aeroConfig = `${DOTFILES_DIR}/aerospace/aerospace.toml`;
-  if (existsSync(aeroConfig)) {
-    await symlink(aeroConfig, `${HOME}/.aerospace.toml`);
-    log.ok("~/.aerospace.toml -> cbdotfiles (gerado)");
-  }
-
-  // Atalhos NATIVOS do macOS (symbolichotkeys), tambem gerados de
-  // keybinds.conf. Tira os prints de Cmd+Shift+3/4/5, que colidiam com
-  // move-node-to-workspace 3/4/5, e os poe em combos com S — nativos de
-  // verdade, com miniatura no canto e editor de anotacao.
-  const hotkeysScript = `${DOTFILES_DIR}/macos/symbolichotkeys.sh`;
-  if (existsSync(hotkeysScript)) {
-    await $`bash ${hotkeysScript}`.nothrow();
-    log.ok("atalhos nativos do macOS remapeados (print -> Cmd+Shift+S)");
-  }
-
-  // JankyBorders (borda visual na janela ativa)
-  if (!(await commandExists("borders"))) {
-    log.add("Instalando JankyBorders...");
-    await $`brew tap FelixKratz/formulae`.nothrow();
-    await $`brew trust FelixKratz/formulae`.nothrow();
-    await $`brew install borders`.nothrow();
-    if (await commandExists("borders")) {
-      log.ok("JankyBorders instalado");
-      tracker.installed("JankyBorders");
-    }
-  } else {
-    log.ok("JankyBorders ja instalado");
-    tracker.skipped("JankyBorders");
-  }
-
-  const bordersConfig = `${DOTFILES_DIR}/borders/bordersrc`;
-  if (existsSync(bordersConfig)) {
-    await symlink(bordersConfig, `${HOME}/.config/borders/bordersrc`);
-    log.ok("~/.config/borders/bordersrc -> cbdotfiles");
-  }
-
-  // Recarrega config se AeroSpace esta rodando
-  await $`aerospace reload-config 2>/dev/null`.nothrow();
-  log.ok("AeroSpace config recarregada");
-
-  tracker.configured("aerospace config");
-}
 
 // ---------------------------------------------------------------------------
 // Module
@@ -777,7 +767,7 @@ export const shellTools: IModule = {
   id: "shell-tools",
   name: "Shell Tools",
   emoji: "🐚",
-  description: "Zsh + Oh My Zsh + NVM + Git + Kitty + Ghostty + AeroSpace + CLI tools",
+  description: "Zsh + Oh My Zsh + NVM + Git + Kitty + Ghostty + CLI tools",
   installsSoftware: true,
 
   async run(ctx: IRunContext) {
@@ -789,7 +779,6 @@ export const shellTools: IModule = {
     }
     await setupKitty();
     await setupGhostty();
-    await setupAeroSpace();
     await setupCliTools();
   },
 };

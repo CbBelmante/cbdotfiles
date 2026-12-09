@@ -1,0 +1,52 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# SKHD CONFIG - GERADO AUTOMATICAMENTE
+# ═══════════════════════════════════════════════════════════════════════════════
+#
+# NÃO EDITE AQUI! Edite keybinds/keybinds.conf e keybinds/vars.conf
+# Depois rode: ./keybinds/generate.sh
+#
+# Alternativa leve ao AeroSpace para macOS: so atalhos de teclado,
+# sem tiling de janelas. Instala com: brew install koekeishiya/formulae/skhd
+#
+# Docs: https://github.com/koekeishiya/skhd
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# App launcher (macOS)
+ctrl - space : open /Applications/Raycast.app
+
+# Terminal
+cmd - return : open -a "Ghostty"
+
+# Browser (default)
+cmd + shift - b : open -na "Vivaldi"
+
+# Browser (private)
+cmd + shift + alt - b : open -na "Vivaldi" --args --private-window
+
+# File manager
+cmd + shift - f : open -a Finder ~
+
+# Editor
+cmd + shift - n : open -na "Visual Studio Code"
+
+# Passwords (1Password)
+cmd + shift - 0x2C : open -na "1Password"
+
+# Full screen toggle
+ctrl - f : osascript -e 'tell application "System Events" to key code 3 using {control down, command down}'
+
+# Obsidian
+cmd + shift - o : open -na "Obsidian"
+
+# GitKraken
+cmd + shift - g : open -na "GitKraken"
+
+# Music (Spotify)
+cmd + shift - m : open -na "Spotify"
+
+# Docker (LazyDocker)
+cmd + shift - d : open -a "Ghostty" -n --args -e lazydocker
+
+# Activity (btop)
+cmd + ctrl - t : open -a "Ghostty" -n --args -e btop
+

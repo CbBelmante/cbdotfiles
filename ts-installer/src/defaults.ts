@@ -169,6 +169,7 @@ export const DEV_TOOLS_ENABLED: IToolToggle[] = [
   { id: "kimi-cli", defaultInstall: false },
   { id: "codex-cli", defaultInstall: false },
   { id: "flowforge", defaultInstall: false },
+  { id: "tailscale", defaultInstall: false },
 ];
 
 export const APPS_ENABLED: IToolToggle[] = [

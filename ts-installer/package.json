@@ -5,7 +5,8 @@
   "scripts": {
     "setup": "bun run src/install.ts",
     "setupAll": "bun run src/install.ts --all",
-    "setupHelp": "bun run src/install.ts --help"
+    "setupHelp": "bun run src/install.ts --help",
+    "test": "bun test"
   },
   "dependencies": {
     "@inquirer/prompts": "^8.2.1"

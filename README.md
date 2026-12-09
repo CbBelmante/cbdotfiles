@@ -361,6 +361,23 @@ myNotebook                    # 5. mais tarde: volta para onde estava
 | Ver as sessões abertas | `tmux ls`, dentro da máquina |
 | Ter outra sessão separada | outro atalho, trocando `trabalho` por outro nome |
 
+### 5. Acessar um dev server de outra máquina
+
+Por padrão, `npm run dev` (e Vite, Nuxt, Next, etc.) escuta só em `localhost` — só a própria máquina enxerga. Para acessar pelo browser de outra máquina na tailnet, rode com `--host`:
+
+```bash
+npm run dev -- --host 0.0.0.0        # genérico (Node/Vite/Nuxt/Next)
+npx vite --host                       # Vite direto
+```
+
+Depois acesse pelo IP do Tailscale no browser da outra máquina:
+
+```
+http://100.x.x.x:3000
+```
+
+> A porta depende do projeto (3000, 5173, 4321, etc.) — veja o que o terminal mostra ao subir. Se o projeto também acessa um banco local (Supabase, Postgres), o endereço do banco dentro do app precisa ser o IP do Tailscale em vez de `localhost`, senão o browser da outra máquina vai procurar o banco nela mesma.
+
 ### Se não conectar
 
 | Sintoma | Causa provável |

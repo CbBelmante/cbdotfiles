@@ -1114,6 +1114,44 @@ const DEV_TOOLS: IDevTool[] = [
       }
     },
   },
+  {
+    id: "tailscale",
+    name: "Tailscale",
+    emoji: "🔗",
+    async isInstalled() {
+      if (isMacos()) return existsSync("/Applications/Tailscale.app");
+      return commandExists("tailscale");
+    },
+    async install(distro) {
+      log.add("Instalando Tailscale...");
+      switch (distro) {
+        case "macos":
+          await $`brew install --cask tailscale`.nothrow();
+          break;
+        case "arch":
+          await pkgInstall("tailscale");
+          await $`sudo systemctl enable --now tailscaled`.nothrow();
+          break;
+        case "debian":
+        case "fedora":
+          await $`curl -fsSL https://tailscale.com/install.sh | sh`.nothrow();
+          await $`sudo systemctl enable --now tailscaled`.nothrow();
+          break;
+      }
+      if (isMacos()) {
+        if (existsSync("/Applications/Tailscale.app")) {
+          log.ok("Tailscale instalado");
+        } else {
+          log.warn("Falha ao instalar Tailscale");
+        }
+      } else if (await commandExists("tailscale")) {
+        log.ok("Tailscale instalado");
+        log.warn("Execute 'sudo tailscale up' para autenticar");
+      } else {
+        log.warn("Falha ao instalar Tailscale");
+      }
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------

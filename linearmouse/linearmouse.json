@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.linearmouse.app/0.13.0",
+  "schemes": [
+    {
+      "buttons": {
+        "mappings": [
+          {
+            "button": 3,
+            "action": "missionControl.spaceRight"
+          },
+          {
+            "button": 4,
+            "action": "missionControl.spaceLeft"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { browsers } from "./browsers";
 import { dev } from "./dev";
 import { fastfetch } from "./fastfetch";
 import { btop } from "./btop";
+import { keyboard } from "./keyboard";
 import { keybinds } from "./keybinds";
 import { power } from "./power";
 import { gaming } from "./gaming";
@@ -45,6 +46,7 @@ export const ALL_MODULES: IModule[] = [
   apps,
   gaming,
   virtualization,
+  keyboard,
   keybinds,
   power,
 ];

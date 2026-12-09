@@ -16,14 +16,15 @@ echo -e "${CYAN}${BOLD}  cbdotfiles bootstrap${NC}"
 echo -e "${CYAN}  =====================${NC}"
 echo ""
 
-# Pre-requisito: git
-if ! command -v git &> /dev/null; then
-  if [[ "$(uname)" == "Darwin" ]]; then
-    echo -e "  ${CYAN}+${NC} Instalando Xcode Command Line Tools (inclui git)..."
-    xcode-select --install 2>/dev/null || true
-    echo -e "  ${RED}x${NC} Aceite a instalacao do Xcode CLT e rode este script de novo."
-    exit 1
-  fi
+# Pre-requisito: git (no macOS o /usr/bin/git e um shim que so abre o instalador
+# das CLT, entao command -v git sempre retorna true — checar xcode-select -p)
+if [[ "$(uname)" == "Darwin" ]] && ! xcode-select -p &>/dev/null; then
+  echo -e "  ${CYAN}+${NC} Instalando Xcode Command Line Tools..."
+  xcode-select --install 2>/dev/null || true
+  echo -e "  ${CYAN}+${NC} Aguardando instalacao..."
+  until xcode-select -p &>/dev/null; do sleep 5; done
+  echo -e "  ${GREEN}+${NC} CLT instalado"
+elif ! command -v git &> /dev/null; then
   echo -e "  ${RED}x${NC} git nao encontrado. Instale o git primeiro."
   exit 1
 fi
@@ -42,6 +43,16 @@ else
 fi
 
 # Roda o instalador (cuida de Bun + deps + TS installer)
-# Redireciona stdin de /dev/tty pra funcionar via curl | bash
+# No macOS, Bun kqueue nao aceita /dev/tty generico via pipe — pega o TTY real
 echo ""
-"$DEST/install.sh" "$@" < /dev/tty
+if [ -t 0 ]; then
+  "$DEST/install.sh" "$@"
+else
+  TTY_DEV="/dev/$(ps -o tty= -p $$ | tr -d ' ')"
+  if [ -e "$TTY_DEV" ]; then
+    "$DEST/install.sh" "$@" < "$TTY_DEV"
+  else
+    echo -e "  ${GREEN}+${NC} Repo clonado em $DEST"
+    echo -e "  ${CYAN}+${NC} Agora rode: ${BOLD}~/Workspaces/cbdotfiles/install.sh${NC}"
+  fi
+fi
