@@ -1,5 +1,6 @@
 import { $ } from "bun";
 import { existsSync, lstatSync } from "fs";
+import { confirm } from "@inquirer/prompts";
 import type { IModule } from "./index";
 import { DOTFILES_DIR, HOME, commandExists, getDesktop, isMacos, symlink } from "../helpers";
 import { log, tracker } from "../log";
@@ -69,9 +70,14 @@ async function setupLinuxKeybinds() {
 
 async function setupAeroSpaceKeybinds() {
   if (!existsSync("/Applications/AeroSpace.app")) {
-    log.dim("AeroSpace nao instalado — keybinds de tiling pulados");
-    tracker.skipped("AeroSpace keybinds");
-    return false;
+    log.add("Instalando AeroSpace...");
+    await $`brew install --cask nikitabobko/tap/aerospace`.nothrow();
+    if (!existsSync("/Applications/AeroSpace.app")) {
+      log.warn("Falha ao instalar AeroSpace");
+      return false;
+    }
+    log.ok("AeroSpace instalado");
+    tracker.installed("AeroSpace");
   }
 
   log.add("Gerando keybinds AeroSpace...");
@@ -177,8 +183,14 @@ export const keybinds: IModule = {
     log.title("keybinds", "Keybinds");
 
     if (isMacos()) {
-      const hasAeroSpace = await setupAeroSpaceKeybinds();
-      if (!hasAeroSpace) {
+      const wantAeroSpace = await confirm({
+        message: "Instalar AeroSpace (tiling WM + atalhos)? Se nao, usa skhd (so atalhos, sem tiling)",
+        default: false,
+      });
+
+      if (wantAeroSpace) {
+        await setupAeroSpaceKeybinds();
+      } else {
         await setupSkhdKeybinds();
       }
       await setupMacOSHotkeys();
