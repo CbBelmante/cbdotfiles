@@ -376,6 +376,23 @@ Depois acesse pelo IP do Tailscale no browser da outra máquina:
 http://100.x.x.x:3000
 ```
 
+Com MagicDNS ativo, dá pra usar o nome da máquina em vez do IP:
+
+```
+http://pop-os:3000
+```
+
+Se o Vite/Nuxt bloquear com `"This host is not allowed"`, adicione o nome da máquina no config do projeto:
+
+```ts
+// vite.config.ts ou nuxt.config.ts
+server: {
+  allowedHosts: ['pop-os', 'pop-os.taild613ab.ts.net']
+}
+```
+
+Pelo IP (`http://100.x.x.x:3000`) funciona sem essa config.
+
 > A porta depende do projeto (3000, 5173, 4321, etc.) — veja o que o terminal mostra ao subir. Se o projeto também acessa um banco local (Supabase, Postgres), o endereço do banco dentro do app precisa ser o IP do Tailscale em vez de `localhost`, senão o browser da outra máquina vai procurar o banco nela mesma.
 
 ### Se não conectar
