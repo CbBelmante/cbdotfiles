@@ -15,7 +15,7 @@
 ctrl - space : open /Applications/Raycast.app
 
 # Terminal
-cmd - return : open -a "Ghostty"
+cmd - return : bash ~/Workspaces/cbdotfiles/keybinds/aero-ghostty.sh
 
 # Browser (default)
 cmd + shift - b : open -na "Vivaldi"
@@ -45,8 +45,8 @@ cmd + shift - g : open -na "GitKraken"
 cmd + shift - m : open -na "Spotify"
 
 # Docker (LazyDocker)
-cmd + shift - d : open -a "Ghostty" -n --args -e lazydocker
+cmd + shift - d : bash ~/Workspaces/cbdotfiles/keybinds/aero-ghostty.sh lazydocker
 
 # Activity (btop)
-cmd + ctrl - t : open -a "Ghostty" -n --args -e btop
+cmd + ctrl - t : bash ~/Workspaces/cbdotfiles/keybinds/aero-ghostty.sh btop
 
