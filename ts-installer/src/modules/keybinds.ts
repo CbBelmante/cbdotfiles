@@ -1,6 +1,6 @@
 import { $ } from "bun";
 import { existsSync, lstatSync } from "fs";
-import { confirm } from "@inquirer/prompts";
+import { select } from "@inquirer/prompts";
 import type { IModule } from "./index";
 import { DOTFILES_DIR, HOME, commandExists, getDesktop, isMacos, symlink } from "../helpers";
 import { log, tracker } from "../log";
@@ -183,12 +183,23 @@ export const keybinds: IModule = {
     log.title("keybinds", "Keybinds");
 
     if (isMacos()) {
-      const wantAeroSpace = await confirm({
-        message: "Instalar AeroSpace (tiling WM + atalhos)? Se nao, usa skhd (so atalhos, sem tiling)",
-        default: false,
+      const wmChoice = await select({
+        message: "Atalhos de teclado no macOS:",
+        choices: [
+          {
+            name: "skhd (so atalhos, sem tiling)",
+            value: "skhd" as const,
+            description: "Leve: abre apps, fullscreen, etc. Sem gerenciamento de janelas.",
+          },
+          {
+            name: "AeroSpace (tiling WM + atalhos)",
+            value: "aerospace" as const,
+            description: "Tiling automatico + todos os atalhos. Mais pesado.",
+          },
+        ],
       });
 
-      if (wantAeroSpace) {
+      if (wmChoice === "aerospace") {
         await setupAeroSpaceKeybinds();
       } else {
         await setupSkhdKeybinds();
