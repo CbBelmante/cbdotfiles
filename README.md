@@ -1049,56 +1049,53 @@ alias deploy='ssh deploy@prod-server'
 alias vpn='sudo openvpn ~/configs/trabalho.ovpn'
 ```
 
-**Projetos com worktrees numeradas — funcao dinamica:**
+**Projetos com worktrees numeradas — funcao dinamica (FlowForge + fallback):**
 ```bash
 # local/zsh/local.zsh
-function meuapp() {
-  if [ -z "$1" ]; then
-    builtin cd ~/Workspaces/meu-app
-  elif [ -d ~/Workspaces/meu-app-$1 ]; then
-    builtin cd ~/Workspaces/meu-app-$1
-  elif [ -d ~/Workspaces/meu-app_$1 ]; then
-    builtin cd ~/Workspaces/meu-app_$1
-  else
-    echo "Worktree meu-app $1 nao encontrado"
-    command ls -d ~/Workspaces/meu-app* 2>/dev/null | sed 's|.*/||'
-  fi
-}
-```
-
-Uso:
-```bash
-meuapp           # vai pro projeto principal
-meuapp 308       # vai pro worktree meu-app-308
-zj cbw2 meuapp   # abre Zellij no projeto
-zj cbw2 meuapp 308  # abre Zellij no worktree 308
-```
-
-> **Regras pra funcionar com `zj`:**
-> - Use `function nome()` (nao `nome()`) pra evitar conflito com o alias `cd` do zoxide
-> - Use `builtin cd` dentro de funcoes pelo mesmo motivo
-> - Funciona com `zj`: resolve funcoes e aliases automaticamente, inclusive com numero
-> - Aceite `_` e `-`: adicione elif pra cada variacao do nome
-
-**Pode delegar.** Varios atalhos para o mesmo projeto nao precisam duplicar o corpo: uma
-funcao que chama uma auxiliar resolve na mesma, porque o `_resolve_dir` do `zj`
-**executa** a funcao num subshell e le onde ela parou, em vez de procurar um `builtin cd`
-literal no corpo dela.
-
-```bash
-# Uma auxiliar so, e um atalho por nome que voce quiser
 function _cd_worktree() {
   local projeto=$1 numero=$2
-  [ -z "$numero" ] && builtin cd ~/Workspaces/$projeto && return
+
+  if [ -z "$numero" ]; then
+    builtin cd ~/Workspaces/$projeto && return
+  fi
+
+  # FlowForge worktrees (~/.flowforge/worktrees/*) — prioridade
+  local ff_match=$(find ~/.flowforge/worktrees -maxdepth 2 -type d -name "${projeto}-${numero}" 2>/dev/null | head -1)
+  [ -n "$ff_match" ] && builtin cd "$ff_match" && return
+
+  # Fallback: ~/Workspaces
   [ -d ~/Workspaces/$projeto-$numero ] && builtin cd ~/Workspaces/$projeto-$numero && return
-  echo "Worktree $projeto $numero nao encontrado"; return 1
+  [ -d ~/Workspaces/${projeto}_$numero ] && builtin cd ~/Workspaces/${projeto}_$numero && return
+
+  echo "Worktree $projeto $numero nao encontrado"
+  find ~/.flowforge/worktrees -maxdepth 2 -type d -name "${projeto}-*" 2>/dev/null | sed 's|.*/||'
+  command ls -d ~/Workspaces/$projeto* 2>/dev/null | sed 's|.*/||'
+  return 1
 }
 function meuapp()    { _cd_worktree meu-app "$1" }
 function meuappAlt() { _cd_worktree meu-app "$1" }   # zj resolve os dois
 ```
 
-> A auxiliar tambem pode procurar onde quiser — outra raiz, os worktrees do FlowForge —
-> que o `zj` acompanha, porque le o resultado e nao o texto da funcao.
+Uso:
+```bash
+meuapp              # vai pro projeto principal em ~/Workspaces/meu-app
+meuapp 2589         # procura primeiro em ~/.flowforge/worktrees/*/meu-app-2589
+                    # se nao achar, tenta ~/Workspaces/meu-app-2589
+zj cbw2 meuapp      # abre Zellij no projeto
+zj cbw2 meuapp 2589 # abre Zellij na worktree 2589
+```
+
+> **Ordem de busca:** FlowForge (`~/.flowforge/worktrees/`) primeiro, `~/Workspaces/` como fallback. Se nao encontrar, lista as worktrees disponiveis.
+
+> **Regras pra funcionar com `zj`:**
+> - Use `function nome()` (nao `nome()`) pra evitar conflito com o alias `cd` do zoxide
+> - Use `builtin cd` dentro de funcoes pelo mesmo motivo
+> - Funciona com `zj`: resolve funcoes e aliases automaticamente, inclusive com numero
+
+**Pode delegar.** Varios atalhos para o mesmo projeto nao precisam duplicar o corpo: uma
+funcao que chama uma auxiliar resolve na mesma, porque o `_resolve_dir` do `zj`
+**executa** a funcao num subshell e le onde ela parou, em vez de procurar um `builtin cd`
+literal no corpo dela.
 
 ### Como funciona
 
