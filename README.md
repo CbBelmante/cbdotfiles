@@ -84,7 +84,7 @@ No modo **Minimal**, instala o uso diario completo sem infra dev pesada:
 | Zsh + Oh My Zsh + Powerlevel10k + p10k | Git nome/email (usa existente, sem prompt) |
 | Fontes Nerd Font + CLI tools | SSH key generation |
 | Neovim + Zellij + tmux + LazyGit + Delta + GH CLI | NVM + Node |
-| Kitty + Ghostty + AeroSpace (macOS) | Docker, Firebase, Supabase |
+| Kitty + Ghostty + skhd/AeroSpace (macOS) | Docker, Firebase, Supabase |
 | Browsers (Vivaldi, Firefox, Chrome) | GitKraken, Postman, Insomnia |
 | Apps (LibreOffice, VLC, Obsidian, Sublime) | LazyDocker, Tauri |
 | Fastfetch + Btop + Stochos + Keybinds | Gaming (Steam, Discord) |
@@ -131,7 +131,8 @@ Ao selecionar o modulo `browsers`, o instalador mostra checkbox dos navegadores 
 | 📦 `apps` | LibreOffice + Sublime + VLC + Obsidian + Kdenlive + qBittorrent/Transmission + KeepingYouAwake | 🐧 🍎 |
 | 🎮 `gaming` | Steam + Discord (+ Lutris + ProtonUp-Qt + MangoHud + Gamemode + Wine no Linux) | 🐧 🍎 |
 | 🖥️ `virtualization` | UTM (macOS) / VirtualBox (Linux) | 🐧 🍎 |
-| ⌨️ `keybinds` | Gera e aplica keybinds (Hyprland/COSMIC/AeroSpace) | 🐧 🍎 |
+| ⌨️ `keybinds` | Gera e aplica keybinds (Hyprland/COSMIC/AeroSpace/skhd) | 🐧 🍎 |
+| 🤖 `claude-config` | Skills, agents, guides e templates do Claude Code | 🐧 🍎 |
 | ⚡ `power` | Energia (suspend auto-detecta desktop/laptop) | 🐧 |
 
 ## 🎨 Fontes de Design
@@ -454,6 +455,7 @@ cbdotfiles/
 │           ├── apps.ts            # 📦 LibreOffice, Sublime, VLC, Obsidian...
 │           ├── gaming.ts          # 🎮 Steam, Lutris, Wine, Discord...
 │           ├── keybinds.ts        # ⌨️ Gerador de keybinds
+│           ├── claude-config.ts   # 🤖 Skills, agents, guides Claude Code
 │           └── power.ts           # ⚡ Energia (desktop/laptop)
 ├── local.example/                 # 📋 Template de overrides locais
 │   ├── local.sh                   # Variaveis pro instalador
@@ -502,6 +504,11 @@ cbdotfiles/
 │   └── config.jsonc               # 🖥️ Config Fastfetch
 ├── btop/
 │   └── btop.conf                  # 📊 Config Btop
+├── claude/
+│   ├── skills/                    # 🤖 Skills do Claude Code (35 skills)
+│   ├── agents/                    # 🤖 Agents do Claude Code (14 agents)
+│   ├── guides/                    # 📋 Guides compartilhados (code style, docs, etc)
+│   └── templates/                 # 📄 Templates (ADR, PRD, RFC, story, etc)
 ├── macos/
 │   └── symbolichotkeys.sh         # 🍎 Atalhos NATIVOS do macOS (GERADO por generate.sh)
 └── keybinds/
@@ -513,7 +520,8 @@ cbdotfiles/
     └── generated/                 # 📁 Arquivos gerados (gitignored)
         ├── hyprland-bindings.conf # 🪟 Keybinds Hyprland / Omarchy 3.x
         ├── hyprland-bindings.lua  # 🪟 Keybinds Omarchy 4+ (formato Lua)
-        └── cosmic-custom.ron      # 🚀 Keybinds COSMIC (RON)
+        ├── cosmic-custom.ron      # 🚀 Keybinds COSMIC (RON)
+        └── skhdrc                 # 🍎 Keybinds skhd (macOS)
 ```
 
 ### 🔗 Symlinks Criados
@@ -541,6 +549,11 @@ cbdotfiles/
 ~/.markdownlint-cli2.yaml             → cbdotfiles/nvim/.markdownlint-cli2.yaml
 ~/.config/fastfetch/config.jsonc      → cbdotfiles/fastfetch/config.jsonc
 ~/.config/btop/btop.conf              → cbdotfiles/btop/btop.conf
+~/.config/skhd/skhdrc                 → cbdotfiles/keybinds/generated/skhdrc (macOS)
+~/.claude/skills/<skill>              → cbdotfiles/claude/skills/<skill> (merge)
+~/.claude/agents/<agent>              → cbdotfiles/claude/agents/<agent> (merge)
+~/.claude/guides/<guide>              → cbdotfiles/claude/guides/<guide> (merge)
+~/.claude/templates/<tmpl>            → cbdotfiles/claude/templates/<tmpl> (merge)
 ```
 
 **Arquivo criado (nao symlink):**
@@ -772,6 +785,7 @@ keybinds.conf + vars.conf  ──▶  hyprland-bindings.conf  (Hyprland / Omarch
                            ├──▶  hyprland-bindings.lua   (Omarchy 4+, formato Lua)
                            ├──▶  cosmic-custom.ron       (Pop!OS/COSMIC)
                            ├──▶  aerospace.toml          (macOS/AeroSpace)
+                           ├──▶  skhdrc                  (macOS/skhd — leve, sem tiling)
                            ├──▶  macos/symbolichotkeys.sh (macOS, atalhos nativos)
                            └──▶  glazewm/config.yaml     (Windows/GlazeWM)
 ```
@@ -869,7 +883,8 @@ No Windows, o GlazeWM funciona como tiling WM. Instale via `winget install Glaze
 | Arch/Hyprland | Hyprland | Super | `keybinds/generated/hyprland-bindings.conf` |
 | Arch/Omarchy 4+ | Hyprland | Super | `keybinds/generated/hyprland-bindings.lua` |
 | Pop!_OS | COSMIC | Super | `keybinds/generated/cosmic-custom.ron` |
-| macOS | AeroSpace | Cmd | `aerospace/aerospace.toml` |
+| macOS | skhd (leve) | Cmd | `keybinds/generated/skhdrc` |
+| macOS | AeroSpace (tiling) | Cmd | `aerospace/aerospace.toml` |
 | Windows | GlazeWM | Alt | `glazewm/config.yaml` |
 
 ### Variaveis (`vars.conf`)
