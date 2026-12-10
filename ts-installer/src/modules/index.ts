@@ -13,6 +13,7 @@ import { power } from "./power";
 import { gaming } from "./gaming";
 import { apps } from "./apps";
 import { virtualization } from "./virtualization";
+import { claudeConfig } from "./claude-config";
 
 export interface IRunContext {
   overrides: Record<string, string>;
@@ -48,6 +49,7 @@ export const ALL_MODULES: IModule[] = [
   virtualization,
   keyboard,
   keybinds,
+  claudeConfig,
   power,
 ];
 

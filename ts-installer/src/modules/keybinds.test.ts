@@ -37,7 +37,7 @@ describe("keybinds module", () => {
 
   test("skhd config has correct format (mod + mod - key : cmd)", async () => {
     const content = await Bun.file(`${DOTFILES_DIR}/keybinds/generated/skhdrc`).text();
-    expect(content).toContain("cmd - return : open -a");
+    expect(content).toContain("cmd - return : bash ~/Workspaces/cbdotfiles/keybinds/aero-ghostty.sh");
     expect(content).toContain("cmd + shift - b : open -na");
     expect(content).toContain("ctrl - f : osascript");
   });
