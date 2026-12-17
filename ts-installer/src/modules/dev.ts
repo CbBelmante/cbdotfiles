@@ -959,40 +959,6 @@ const DEV_TOOLS: IDevTool[] = [
     },
   },
   {
-    id: "claude-config",
-    name: "Claude Config",
-    emoji: "⚙️",
-    async isInstalled() {
-      const configRepo = `${HOME}/Workspaces/cbClaudeConfig`;
-      if (!existsSync(configRepo)) return false;
-      try {
-        const agentsLink = await $`readlink ${HOME}/.claude/agents 2>/dev/null`.text();
-        return agentsLink.trim().includes("cbClaudeConfig");
-      } catch {
-        return false;
-      }
-    },
-    async install() {
-      const configRepo = `${HOME}/Workspaces/cbClaudeConfig`;
-      if (!existsSync(configRepo)) {
-        log.warn("cbClaudeConfig nao encontrado em ~/Workspaces — clone primeiro: git clone git@github.com:CbBelmante/cbClaudeConfig.git ~/Workspaces/cbClaudeConfig");
-        return;
-      }
-
-      log.add("Linkando Claude Config...");
-      const dirs = ["agents", "skills"];
-      for (const dir of dirs) {
-        const source = `${configRepo}/${dir}`;
-        const target = `${HOME}/.claude/${dir}`;
-        if (existsSync(source)) {
-          await $`rm -rf ${target}`.nothrow();
-          await $`ln -sfn ${source} ${target}`;
-          log.ok(`~/.claude/${dir} -> cbClaudeConfig`);
-        }
-      }
-    },
-  },
-  {
     id: "claude-desktop",
     name: "Claude Desktop",
     emoji: "🤖",
