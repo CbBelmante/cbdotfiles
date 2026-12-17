@@ -1028,6 +1028,21 @@ nvim local/kitty/kitty.conf      # fonte/tamanho diferente (Kitty)
 nvim local/ghostty/config.ghostty # fonte/tamanho diferente (Ghostty)
 ```
 
+### Skills e agents que nao podem ir pro git
+
+Este repositorio e **publico**. Skill, agent, guide ou template que carregue
+nome de cliente, documento, numero de conta ou nome de pessoa real nao entra em
+`claude/` — vai em `local/claude/`, com a mesma estrutura:
+
+```
+local/claude/skills/<nome-da-skill>/SKILL.md
+local/claude/agents/<nome-do-agente>.md
+```
+
+No modo **merge**, o instalador cria o symlink dessas junto com as de
+`claude/`, e o Claude Code as enxerga igual. No modo **override** elas ficam de
+fora, e o instalador avisa — por isso o padrao e merge.
+
 ### Exemplos
 
 **Desktop — desabilitar suspend:**

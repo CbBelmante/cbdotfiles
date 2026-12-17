@@ -7,6 +7,7 @@ import { join } from "path";
 
 const CLAUDE_DIR = join(HOME, ".claude");
 const SOURCE_DIR = join(DOTFILES_DIR, "claude");
+const LOCAL_SOURCE_DIR = join(DOTFILES_DIR, "local", "claude");
 
 type Mode = "merge" | "override";
 
@@ -37,7 +38,7 @@ function mergeDir(sourceDir: string, targetDir: string): { linked: number; skipp
       if (stat.isSymbolicLink()) {
         const currentLink = readlinkSync(dst);
         if (currentLink === src) { skipped++; continue; }
-        if (currentLink.startsWith(SOURCE_DIR)) {
+        if (currentLink.startsWith(SOURCE_DIR) || currentLink.startsWith(LOCAL_SOURCE_DIR)) {
           unlinkSync(dst);
           symlinkSync(src, dst);
           updated++;
@@ -113,8 +114,19 @@ export const claudeConfig: IModule = {
         const total = readdirSync(dst).length;
         log.ok(`${dir}: ${result.linked} novos, ${result.updated} atualizados, ${result.skipped} mantidos (total: ${total})`);
       }
+
+      for (const dir of dirs) {
+        const src = join(LOCAL_SOURCE_DIR, dir);
+        if (!existsSync(src)) continue;
+
+        const result = mergeDir(src, join(CLAUDE_DIR, dir));
+        log.ok(`${dir} (local): ${result.linked} novos, ${result.updated} atualizados, ${result.skipped} mantidos`);
+      }
     } else {
       log.add("Modo override: substituindo por symlinks diretos...");
+      if (existsSync(LOCAL_SOURCE_DIR)) {
+        log.warn("local/claude existe mas o modo override nao o inclui — use merge para somar as duas camadas");
+      }
       for (const dir of dirs) {
         const src = join(SOURCE_DIR, dir);
         const dst = join(CLAUDE_DIR, dir);
